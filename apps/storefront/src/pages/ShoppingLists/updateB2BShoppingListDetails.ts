@@ -23,6 +23,10 @@ interface ShoppingListVariables {
   name: string;
   description: string;
   status: number;
+  projectType?: string;
+  zone?: string;
+  designationSchedule?: string;
+  deliveryDate?: string;
 }
 
 export const updateB2BShoppingListDetails = (data: ShoppingListVariables) =>
@@ -35,6 +39,10 @@ export const updateB2BShoppingListDetails = (data: ShoppingListVariables) =>
         description: data.description,
         // passes back original status, not editable in the UI
         status: data.status,
+        projectType: data.projectType,
+        zone: data.zone,
+        designationSchedule: data.designationSchedule,
+        deliveryDate: data.deliveryDate,
       },
     },
   });

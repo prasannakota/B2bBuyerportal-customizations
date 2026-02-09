@@ -26,6 +26,10 @@ interface CreateShoppingListVariables {
   name: string;
   description: string;
   status: number;
+  projectType?: string;
+  zone?: string;
+  designationSchedule?: string;
+  deliveryDate?: string;
 }
 
 export const createB2BShoppingList = (data: CreateShoppingListVariables) =>

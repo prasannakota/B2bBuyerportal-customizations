@@ -13,7 +13,7 @@ export interface ShoppingListSearch {
 interface ShoppingListStatusProps {
   label: string;
   value: number | string;
-  idLang: string;
+  idLang?: string;
 }
 
 interface ShoppingListsItemsCustomerInfoProps {
@@ -40,6 +40,11 @@ export interface ShoppingListsItemsProps {
   isOwner: boolean;
   companyInfo: CompanyInfoTypes | null;
   companyId?: number;
+  // New optional fields
+  projectType?: string;
+  zone?: string;
+  designationSchedule?: string;
+  deliveryDate?: string;
 }
 
 export interface GetFilterMoreListProps {
@@ -156,5 +161,59 @@ export const getCreatedShoppingListFiles = (
     size: 'small',
     rows: 4,
     maxLength: 200,
+  },
+  {
+    name: 'projectType',
+    label: b3Lang('shoppingLists.projectType'),
+    required: false,
+    default: '',
+    fieldType: 'dropdown',
+    xs: 12,
+    variant: 'filled',
+    size: 'small',
+    options: [
+      { label: b3Lang('shoppingLists.projectTypes.residential'), value: 'residential' },
+      { label: b3Lang('shoppingLists.projectTypes.commercial'), value: 'commercial' },
+      { label: b3Lang('shoppingLists.projectTypes.industrial'), value: 'industrial' },
+      { label: b3Lang('shoppingLists.projectTypes.retail'), value: 'retail' },
+    ],
+  },
+  {
+    name: 'zone',
+    label: b3Lang('shoppingLists.zone'),
+    required: false,
+    default: '',
+    fieldType: 'dropdown',
+    xs: 12,
+    variant: 'filled',
+    size: 'small',
+    options: [
+      { label: b3Lang('shoppingLists.zones.north'), value: 'north' },
+      { label: b3Lang('shoppingLists.zones.south'), value: 'south' },
+      { label: b3Lang('shoppingLists.zones.east'), value: 'east' },
+      { label: b3Lang('shoppingLists.zones.west'), value: 'west' },
+      { label: b3Lang('shoppingLists.zones.central'), value: 'central' },
+    ],
+  },
+  {
+    name: 'designationSchedule',
+    label: b3Lang('shoppingLists.designationSchedule'),
+    required: false,
+    default: '',
+    fieldType: 'text',
+    xs: 12,
+    variant: 'filled',
+    size: 'small',
+    maxLength: 100,
+  },
+  {
+    name: 'deliveryDate',
+    label: b3Lang('shoppingLists.deliveryDate'),
+    required: false,
+    default: '',
+    fieldType: 'date',
+    xs: 12,
+    variant: 'filled',
+    size: 'small',
   },
 ];
