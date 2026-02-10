@@ -15,6 +15,7 @@ import {
   ShoppingListsItemsProps,
 } from './config';
 import { createB2BShoppingList } from './createB2BShoppingList';
+import { saveProjectExtension } from '@/shared/service/projectExtensions';
 import { createBcShoppingList } from './createBcShoppingList';
 import { duplicateB2BShoppingList } from './duplicateB2BShoppingList';
 import { duplicateB2CShoppingList } from './duplicateB2CShoppingList';
@@ -75,8 +76,11 @@ function AddEditShoppingLists(
     handleSubmit(async (data) => {
       setAddUpdateLoading(true);
       try {
+        // Extract project extension fields before sending to B2B API
+        const { projectType, zone, designationSchedule, deliveryDate, ...b2bData } = data;
+
         const params: Partial<ShoppingListsItemsProps> = {
-          ...data,
+          ...b2bData,
         };
 
         // @ts-expect-error this all needs refactoring to give types a chance of matching
@@ -113,7 +117,34 @@ function AddEditShoppingLists(
           }
         }
 
-        await fn(params);
+        const result = await fn(params);
+
+        // Save project extension data for B2B shopping lists
+        if (isB2BUser && (projectType || zone || designationSchedule || deliveryDate)) {
+          let shoppingListId: string | number | undefined;
+          
+          const anyResult = result as any;
+          if (anyResult?.shoppingListsCreate?.shoppingList?.id) {
+            shoppingListId = anyResult.shoppingListsCreate.shoppingList.id;
+          } else if (anyResult?.data?.shoppingListsCreate?.shoppingList?.id) {
+            shoppingListId = anyResult.data.shoppingListsCreate.shoppingList.id;
+          }
+
+          if (shoppingListId) {
+            try {
+              await saveProjectExtension({
+                shoppingListId: String(shoppingListId),
+                projectType,
+                zone,
+                designationSchedule,
+                deliveryDate,
+              });
+            } catch (error) {
+              console.error('Failed to save project extension:', error);
+            }
+          }
+        }
+
         handleCancelClick();
         snackbar.success(successTip);
         renderList();
