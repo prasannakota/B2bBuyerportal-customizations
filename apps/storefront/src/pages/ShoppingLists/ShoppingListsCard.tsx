@@ -9,11 +9,13 @@ import {
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
 import CustomButton from '@/components/button/CustomButton';
 import { useB3Lang } from '@/lib/lang';
+import { getProjectExtension, ProjectExtensionResponse } from '@/shared/service/projectExtensions';
 import { rolePermissionSelector, useAppSelector } from '@/store';
 import { ShoppingListStatus } from '@/types/shoppingList';
 import { verifyLevelPermission } from '@/utils/b3CheckPermissions/check';
@@ -54,6 +56,7 @@ function ShoppingListsCard(props: OrderItemCardProps) {
   const b3Lang = useB3Lang();
 
   const [isCanEditShoppingList, setIsCanEditShoppingList] = useState<boolean>(true);
+  const [projectExtension, setProjectExtension] = useState<ProjectExtensionResponse | null>(null);
 
   const { submitShoppingListPermission, approveShoppingListPermission } =
     useAppSelector(rolePermissionSelector);
@@ -108,6 +111,21 @@ function ShoppingListsCard(props: OrderItemCardProps) {
       setIsCanEditShoppingList(shoppingListActionsPermission);
     }
   }, [shoppingList, isB2BUser]);
+
+  useEffect(() => {
+    const fetchProjectExtension = async () => {
+      if (isB2BUser && shoppingList.id) {
+        try {
+          const data = await getProjectExtension(shoppingList.id);
+          setProjectExtension(data);
+        } catch (error) {
+          console.error('Failed to fetch project extension:', error);
+        }
+      }
+    };
+
+    fetchProjectExtension();
+  }, [isB2BUser, shoppingList.id]);
 
   return (
     <Card
@@ -174,6 +192,47 @@ function ShoppingListsCard(props: OrderItemCardProps) {
             <FontBold>{b3Lang('shoppingLists.card.lastActivity')}</FontBold>
             {`${displayFormat(shoppingList.updatedAt)}`}
           </FlexItem>
+          
+          {/* Project Extension Details */}
+          {isB2BUser && projectExtension && (
+            <Box
+              sx={{
+                mt: 1.5,
+                pt: 1.5,
+                borderTop: '1px dashed rgba(0, 0, 0, 0.12)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 0.75,
+              }}
+            >
+              {projectExtension.projectType && (
+                <Chip
+                  label={projectExtension.projectType}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  sx={{ fontSize: '11px', height: '22px' }}
+                />
+              )}
+              {projectExtension.zone && (
+                <Chip
+                  label={projectExtension.zone}
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                  sx={{ fontSize: '11px', height: '22px' }}
+                />
+              )}
+              {projectExtension.deliveryDate && (
+                <Chip
+                  label={new Date(projectExtension.deliveryDate).toLocaleDateString()}
+                  size="small"
+                  variant="outlined"
+                  sx={{ fontSize: '11px', height: '22px' }}
+                />
+              )}
+            </Box>
+          )}
         </Box>
         <Flex>
           <CustomButton

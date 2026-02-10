@@ -921,6 +921,7 @@ function ShoppingListDetails({ setOpenPage }: PageProps) {
           isAgenting={isAgenting}
           openAPPParams={openAPPParams}
           customColor={primaryColor}
+          shoppingListId={id}
         />
 
         <Grid
