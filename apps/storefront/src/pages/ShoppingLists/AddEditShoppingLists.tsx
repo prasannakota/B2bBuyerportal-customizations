@@ -15,7 +15,7 @@ import {
   ShoppingListsItemsProps,
 } from './config';
 import { createB2BShoppingList } from './createB2BShoppingList';
-import { saveProjectExtension } from '@/shared/service/projectExtensions';
+import { getProjectExtension, saveProjectExtension } from '@/shared/service/projectExtensions';
 import { createBcShoppingList } from './createBcShoppingList';
 import { duplicateB2BShoppingList } from './duplicateB2BShoppingList';
 import { duplicateB2CShoppingList } from './duplicateB2CShoppingList';
@@ -61,8 +61,22 @@ function AddEditShoppingLists(
       usersFiles.forEach((item: GetFilterMoreListProps) => {
         setValue(item.name, (editData as CustomFieldItems)[item.name]);
       });
+
+      // Fetch project extension data for B2B shopping lists
+      if (isB2BUser && editData.id) {
+        getProjectExtension(editData.id).then((extension) => {
+          if (extension) {
+            setValue('projectType', extension.projectType || '');
+            setValue('zone', extension.zone || '');
+            setValue('designationSchedule', extension.designationSchedule || '');
+            setValue('deliveryDate', extension.deliveryDate || '');
+          }
+        }).catch((error) => {
+          console.error('Failed to load project extension:', error);
+        });
+      }
     }
-  }, [editData, open, setValue, type, usersFiles]);
+  }, [editData, open, setValue, type, usersFiles, isB2BUser]);
 
   const handleCancelClick = () => {
     usersFiles.forEach((item: GetFilterMoreListProps) => {
@@ -120,28 +134,45 @@ function AddEditShoppingLists(
         const result = await fn(params);
 
         // Save project extension data for B2B shopping lists
-        if (isB2BUser && (projectType || zone || designationSchedule || deliveryDate)) {
+        console.log('Edit save debug:', { type, isB2BUser, editData, projectType, zone, designationSchedule, deliveryDate });
+        
+        if (isB2BUser) {
+          // Get shopping list ID from result or use existing ID for edit
           let shoppingListId: string | number | undefined;
           
-          const anyResult = result as any;
-          if (anyResult?.shoppingListsCreate?.shoppingList?.id) {
-            shoppingListId = anyResult.shoppingListsCreate.shoppingList.id;
-          } else if (anyResult?.data?.shoppingListsCreate?.shoppingList?.id) {
-            shoppingListId = anyResult.data.shoppingListsCreate.shoppingList.id;
+          if (type === 'add') {
+            const anyResult = result as any;
+            if (anyResult?.shoppingListsCreate?.shoppingList?.id) {
+              shoppingListId = anyResult.shoppingListsCreate.shoppingList.id;
+            } else if (anyResult?.data?.shoppingListsCreate?.shoppingList?.id) {
+              shoppingListId = anyResult.data.shoppingListsCreate.shoppingList.id;
+            }
+          } else if (type === 'edit' || type === 'dup') {
+            shoppingListId = editData?.id;
           }
 
+          console.log('Shopping list ID for save:', shoppingListId);
+
+          // Always save project extensions (POST handles both insert and update via ON DUPLICATE KEY UPDATE)
           if (shoppingListId) {
             try {
-              await saveProjectExtension({
+              const extensionData = {
                 shoppingListId: String(shoppingListId),
-                projectType,
-                zone,
-                designationSchedule,
-                deliveryDate,
-              });
+                projectType: projectType || null,
+                zone: zone || null,
+                designationSchedule: designationSchedule || null,
+                deliveryDate: deliveryDate || null,
+              };
+              console.log('Saving project extension with data:', extensionData);
+              
+              const response = await saveProjectExtension(extensionData);
+              console.log('Project extension save response:', response);
             } catch (error) {
               console.error('Failed to save project extension:', error);
+              snackbar.error('Failed to save project details');
             }
+          } else {
+            console.error('No shopping list ID found for saving project extension');
           }
         }
 
